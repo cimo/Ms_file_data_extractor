@@ -33,7 +33,7 @@ import package
 import docx
 import xlsx
 import pptx
-from helper import onnxMemoryRelease, textJoin, sizeDominant, wordKey, wideCheck, wideTextCheck, imageInkBuild, boxCenterInsideCheck, boxIntersection, boxExpand, labelGraphicList, levelLineOverlap, levelSpaceWord, levelSpaceGap, labelTable, labelForm, labelFormula, labelFormulaInline, labelFootnote, labelTitleObject, labelHeader, characterHyphenMark, labelOptionList
+from helper import onnxMemoryRelease, textJoin, sizeDominant, wordKey, wideCheck, wideTextCheck, imageInkBuild, boxCenterInsideCheck, boxIntersection, boxExpand, labelGraphicList, levelLineOverlap, levelSpaceWord, levelSpaceGap, levelScore, labelTable, labelForm, labelFormula, labelFormulaInline, labelFootnote, labelTitleObject, labelHeader, characterHyphenMark, labelOptionList
 
 class Engine:
     def _extensionCategory(self, extension):
@@ -138,7 +138,7 @@ class Engine:
 
             recognitionObject = self.raster.recognition.execute([[[0, 0], [width, 0], [width, height], [0, height]]], imageCrop)[0] if height > 0 and width > 0 else {"text": "", "score": 0.0}
 
-            if recognitionObject["text"].strip() != "" and recognitionObject["score"] >= self.raster.watermark.levelScore:
+            if recognitionObject["text"].strip() != "" and recognitionObject["score"] >= levelScore:
                 result = dict(textObject)
                 result["text"] = recognitionObject["text"].strip()
 

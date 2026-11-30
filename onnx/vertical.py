@@ -8,7 +8,7 @@ import unicodedata
 sys.dont_write_bytecode = True
 
 # Source
-from helper import onnxSessionBuild, imageInkBuild, boxFromPointList, wideCheck, wideMarkCheck, textJoin, categoryWordList, levelSpaceChar, levelSpaceWord, levelLineOverlap, levelLineDouble
+from helper import onnxSessionBuild, imageInkBuild, boxFromPointList, wideCheck, wideMarkCheck, textJoin, categoryWordList, levelSpaceChar, levelSpaceWord, levelLineOverlap, levelLineDouble, levelScore
 
 class Vertical:
     def _textRead(self, modelObject, imageCrop):
@@ -77,10 +77,30 @@ class Vertical:
 
         text = resultObject["text"].strip()
 
-        if len(text) < 2 or len([character for character in text if self._narrowCheck(character) == False]) > 0:
+        if len(text) < 2 or resultObject["score"] < levelScore or len([character for character in text if self._narrowCheck(character) == False]) > 0:
             return ""
 
         return text if resultObject["score"] > self._textRead(self.modelList[0], cv2.rotate(imageBlock, cv2.ROTATE_90_COUNTERCLOCKWISE))["score"] else ""
+
+    def _pieceResolve(self, pieceList):
+        resultObject = self._lineRead(cv2.rotate(numpy.vstack([pieceObject["image"] for pieceObject in pieceList]), cv2.ROTATE_90_COUNTERCLOCKWISE))
+
+        indexList = [a for a in range(len(resultObject["text"])) if resultObject["text"][a].isspace() == False]
+
+        countList = [len("".join(pieceObject["text"].split())) for pieceObject in pieceList]
+
+        if sum(countList) != len(indexList):
+            return
+
+        positionList = [0] + indexList[1:] + [len(resultObject["text"])]
+
+        count = 0
+
+        for a in range(len(pieceList)):
+            pieceList[a]["text"] = resultObject["text"][positionList[count]:positionList[count + countList[a]]]
+            pieceList[a]["score"] = resultObject["score"]
+
+            count += countList[a]
 
     def _segmentRead(self, imageColumn):
         resultObject = self._lineRead(cv2.rotate(imageColumn, cv2.ROTATE_90_COUNTERCLOCKWISE))
@@ -110,10 +130,17 @@ class Vertical:
             if end > start and len([b for b in range(len(blockList)) if blockList[b][0] >= start and blockList[b][1] <= end]) > 0:
                 partList.append(self._lineRead(cv2.rotate(imageColumn[start:end], cv2.ROTATE_90_COUNTERCLOCKWISE)))
 
+                partList[len(partList) - 1]["image"] = imageColumn[start:end]
+
             if a < len(blockList):
                 partList.append({"text": sideList[a], "score": resultObject["score"]})
 
                 start = blockList[a][1]
+
+        pieceList = [partObject for partObject in partList if "image" in partObject]
+
+        if len(pieceList) > 1:
+            self._pieceResolve(pieceList)
 
         return {"text": "".join(partObject["text"] for partObject in partList), "score": sum(partObject["score"] for partObject in partList) / len(partList)}
 

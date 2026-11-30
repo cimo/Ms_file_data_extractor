@@ -21,6 +21,8 @@ os.dup2(stderrFileDescriptor, 2)
 os.close(nullFileDescriptor)
 os.close(stderrFileDescriptor)
 
+onnxruntime.set_default_logger_severity(3)
+
 def memoryFree(isGpu):
     if isGpu:
         return int(subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True).stdout.decode().split("\n")[0]) * 1024 * 1024
@@ -1003,6 +1005,7 @@ levelSpaceWord = 0.5
 levelSpaceGap = 0.15
 levelLineOverlap = 0.5
 levelOptionSide = 2.0
+levelScore = 0.75
 
 namespaceDrawing = "http://schemas.openxmlformats.org/drawingml/2006/main"
 namespaceChart = "http://schemas.openxmlformats.org/drawingml/2006/chart"

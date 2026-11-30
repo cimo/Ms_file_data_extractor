@@ -106,14 +106,18 @@ class Xlsx:
 
             valueObject = {nameList[a]: textList[a] for a in range(min(len(nameList), len(textList)))}
 
-            isError = len(nameList) > 0 and structureNodeList[structureIndex].attrib.get("t", "") == self.typeRichError and self.keyRichError in valueObject and valueObject[self.keyRichError].isdigit() and int(valueObject[self.keyRichError]) in self.richErrorObject
+            isError = len(nameList) > 0 and structureNodeList[structureIndex].attrib.get("t", "") == self.typeRichError and self.keyRichError in valueObject and valueObject[self.keyRichError].isdigit()
+
+            errorType = int(valueObject[self.keyRichError]) if isError else -1
+
+            text = ""
 
             if self.keyRichText in valueObject:
-                resultList.append(valueObject[self.keyRichText])
-            elif isError:
-                resultList.append(self.richErrorObject[int(valueObject[self.keyRichError])])
-            else:
-                resultList.append("")
+                text = valueObject[self.keyRichText]
+            elif errorType in self.richErrorObject:
+                text = self.richErrorObject[errorType]
+
+            resultList.append({"text": text, "isExternal": errorType == self.richErrorExternal})
 
         return resultList
 
@@ -149,7 +153,7 @@ class Xlsx:
 
             indexList = futureObject[nameType][recordIndex] if nameType in futureObject and recordIndex >= 0 and recordIndex < len(futureObject[nameType]) else []
 
-            if len(indexList) > 0 and indexList[0] >= 0 and indexList[0] < len(valueList) and valueList[indexList[0]] != "":
+            if len(indexList) > 0 and indexList[0] >= 0 and indexList[0] < len(valueList) and (valueList[indexList[0]]["text"] != "" or valueList[indexList[0]]["isExternal"]):
                 resultObject[a + 1] = valueList[indexList[0]]
 
         return resultObject
@@ -396,6 +400,17 @@ class Xlsx:
 
         return numberText(valueText)
 
+    def _richText(self, richObject, cellNode):
+        if richObject["text"] != "" or richObject["isExternal"] == False:
+            return richObject["text"]
+
+        formulaNode = cellNode.find(f"{{{self.namespace}}}f")
+        formulaText = formulaNode.text if formulaNode is not None and formulaNode.text is not None else ""
+
+        functionList = [name for name in self.richFunctionObject if formulaText.startswith(f"{name}(")]
+
+        return self.richFunctionObject[functionList[0]] if len(functionList) > 0 else ""
+
     def _cellText(self, cellNode, richTextObject, sharedStringList, styleFormatObject, isDate1904):
         cellType = cellNode.attrib.get("t", "n")
 
@@ -408,7 +423,7 @@ class Xlsx:
         valueIndex = cellNode.attrib.get("vm", "")
 
         if cellType == self.typeError and valueIndex != "":
-            return richTextObject[int(valueIndex)] if int(valueIndex) in richTextObject else ""
+            return self._richText(richTextObject[int(valueIndex)], cellNode) if int(valueIndex) in richTextObject else ""
 
         if cellType == "s" and valueText == "":
             return ""
@@ -718,6 +733,8 @@ class Xlsx:
         self.keyRichError = "errorType"
         self.typeRichError = "_error"
         self.richErrorObject = {4: "#NAME?", 8: "#SPILL!", 9: "#CONNECT!", 10: "#BLOCKED!", 11: "#UNKNOWN!", 12: "#FIELD!", 13: "#CALC!", 14: "#BUSY!", 17: "#BUSY!", 19: "#TIMEOUT!"}
+        self.richErrorExternal = 18
+        self.richFunctionObject = {"_xlfn._xlws.PY": "#PYTHON!"}
 
         self.commentTypeThread = "threadedComment"
         self.commentTypeList = [self.commentTypeThread, "comments"]

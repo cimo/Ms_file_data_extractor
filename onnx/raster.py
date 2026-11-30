@@ -12,7 +12,7 @@ import recognition
 import vertical
 import orientation
 import watermark
-from helper import sizeDominant, ideographLocaleDetect, wideTextCheck, imageInkBuild, boxFromPointList, boxCenterInsideCheck, boxIntersection, levelRuleLength, levelSpaceChar, levelSpaceGap, levelLineOverlap, levelLineDouble
+from helper import sizeDominant, ideographLocaleDetect, wideTextCheck, imageInkBuild, boxFromPointList, boxCenterInsideCheck, boxIntersection, levelRuleLength, levelSpaceChar, levelSpaceGap, levelLineOverlap, levelLineDouble, levelScore
 
 class Raster:
     def _columnCheck(self, coordinateList):
@@ -172,7 +172,7 @@ class Raster:
 
     def _columnTrust(self, quadList):
         for a in range(len(quadList)):
-            if quadList[a]["isColumn"] and quadList[a]["score"] < self.watermark.levelScore:
+            if quadList[a]["isColumn"] and quadList[a]["score"] < levelScore:
                 quadList[a]["text"] = ""
                 quadList[a]["positionList"] = []
 
@@ -365,7 +365,7 @@ class Raster:
         self._textRecognize(quadList, imageZone, False)
 
         for a in range(len(quadList)):
-            wordList = self._wordList(quadList[a], scale, []) if quadList[a]["score"] >= self.watermark.levelScore else []
+            wordList = self._wordList(quadList[a], scale, []) if quadList[a]["score"] >= levelScore else []
 
             for b in range(len(wordList)):
                 bboxWordList = wordList[b]["bbox"]

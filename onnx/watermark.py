@@ -5,7 +5,7 @@ import numpy
 sys.dont_write_bytecode = True
 
 # Source
-from helper import boxFromPointList, boxArea, boxIntersection, imageInkBuild, levelLineDouble, levelRuleLength, boxSizeMedian
+from helper import boxFromPointList, boxArea, boxIntersection, imageInkBuild, levelLineDouble, levelRuleLength, boxSizeMedian, levelScore
 
 class Watermark:
     def _thresholdOtsu(self, valueList):
@@ -352,7 +352,7 @@ class Watermark:
         resultList = []
 
         for a in range(len(detectionList)):
-            if recognitionList[a]["score"] >= self.levelScore:
+            if recognitionList[a]["score"] >= levelScore:
                 resultList.append(detectionList[a])
 
         return resultList
@@ -440,7 +440,6 @@ class Watermark:
         self.levelZoneStroke = 0.2
         self.levelSpeck = 0.1
         self.levelDuplicateBox = 0.5
-        self.levelScore = 0.75
         self.levelRowHeight = 0.5
         self.levelRowBoxOverlap = 0.7
         self.levelExtendMinimum = 0.5
