@@ -31,7 +31,7 @@ export default class Server {
 
         this.limiter = rateLimit({
             windowMs: 15 * 60 * 1000,
-            limit: 100,
+            limit: 600,
             standardHeaders: true,
             legacyHeaders: false,
             keyGenerator: (request: Request) => {
@@ -45,7 +45,7 @@ export default class Server {
     createSetting = (): void => {
         Ca.setCookieName(`${helperSrc.LABEL}_authentication`);
 
-        this.app.set("trust proxy", "loopback");
+        this.app.set("trust proxy", helperSrc.TRUST_PROXY);
         this.app.use(Compression());
         this.app.use(Express.json());
         this.app.use(Express.urlencoded({ extended: true }));

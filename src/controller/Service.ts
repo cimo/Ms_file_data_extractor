@@ -236,7 +236,7 @@ export default class Service {
             }
         });
 
-        this.app.post("/api/extract-cancel", Ca.authenticationMiddleware, async (request: Request, response: Response) => {
+        this.app.post("/api/extract-cancel", this.limiter, Ca.authenticationMiddleware, async (request: Request, response: Response) => {
             const body = request.body as modelService.IapiCancelBody;
 
             const uniqueId = body.uniqueId;
