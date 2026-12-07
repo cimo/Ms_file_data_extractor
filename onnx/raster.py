@@ -165,7 +165,7 @@ class Raster:
 
                 isSide = boxList[a][1] + boxList[a][3] < boxList[b][1] + boxList[b][3] and boxList[a][3] - boxList[b][1] > thickness * levelSpaceGap
 
-                if quadList[a]["isTurn"] == False and quadList[b]["isTurn"] == False and thickness <= (boxList[b][3] - boxList[b][1]) * self.levelRuby and overlap >= (boxList[a][2] - boxList[a][0]) * levelLineOverlap and isSide:
+                if quadList[b]["isTurn"] == False and thickness <= (boxList[b][3] - boxList[b][1]) * self.levelRuby and overlap >= (boxList[a][2] - boxList[a][0]) * levelLineOverlap and isSide:
                     quadList[a]["text"] = ""
                     quadList[a]["positionList"] = []
                     quadList[a]["isColumn"] = False

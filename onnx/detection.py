@@ -23,6 +23,8 @@ class Detection:
         topList = self._startList(imageHeight)
         leftList = self._startList(imageWidth)
 
+        margin = int(self.sizeTile / self.countOverlap / 2)
+
         for a in range(len(topList)):
             for b in range(len(leftList)):
                 imagePart = image[topList[a]:topList[a] + self.sizeTile, leftList[b]:leftList[b] + self.sizeTile]
@@ -32,7 +34,12 @@ class Detection:
 
                 probability = self.onnxSessionDetection.run(None, {"x": tensorNormalize(imageTile, self.meanList, self.standardList)})[0][0][0]
 
-                result[topList[a]:topList[a] + imagePart.shape[0], leftList[b]:leftList[b] + imagePart.shape[1]] = numpy.maximum(result[topList[a]:topList[a] + imagePart.shape[0], leftList[b]:leftList[b] + imagePart.shape[1]], probability[0:imagePart.shape[0], 0:imagePart.shape[1]])
+                top = margin if a > 0 else 0
+                left = margin if b > 0 else 0
+                bottom = imagePart.shape[0] - (margin if a < len(topList) - 1 else 0)
+                right = imagePart.shape[1] - (margin if b < len(leftList) - 1 else 0)
+
+                result[topList[a] + top:topList[a] + bottom, leftList[b] + left:leftList[b] + right] = probability[top:bottom, left:right]
 
         return result
 
