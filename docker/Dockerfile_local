@@ -145,7 +145,9 @@ RUN cd ~ \
     && echo "<driconf></driconf>" > /etc/drirc \
     && curl -fsSL https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb -o cuda-keyring_1.1-1_all.deb \
     && dpkg -i cuda-keyring_1.1-1_all.deb \
-    && apt-get update && apt-get install -y \
+    && apt-get update \
+    && for i in $(seq 10); do apt-get install -y --download-only cuda-libraries-12-9 libcudnn9-cuda-12 && break; sleep 5; done \
+    && apt-get install -y \
     cuda-libraries-12-9 \
     libcudnn9-cuda-12 \
     # Upgrade
