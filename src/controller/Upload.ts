@@ -110,7 +110,7 @@ export default class Upload {
                                 return;
                             }
 
-                            Fs.mkdir(path, { recursive: true }, (error) => {
+                            Fs.mkdir(helperSrc.checkPathResolve(path), { recursive: true }, (error) => {
                                 if (error) {
                                     helperSrc.writeLog("Upload.ts - execute() - request.on() - mkdir() - Error", error.message);
 

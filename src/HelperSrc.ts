@@ -245,7 +245,7 @@ export const fileDetail = async (value: string, buffer?: Uint8Array, isOnlyByte 
 
     if (value.includes("/")) {
         resultObject = await new Promise<modelHelperSrc.IfileDetail>((resolve) => {
-            Fs.stat(value, (error, stats) => {
+            Fs.stat(checkPathResolve(value), (error, stats) => {
                 if (error) {
                     resolve(resultObject);
 
@@ -458,11 +458,13 @@ export const fileDetail = async (value: string, buffer?: Uint8Array, isOnlyByte 
 
 export const fileWriteStream = (pathFile: string, buffer: Buffer): Promise<boolean | NodeJS.ErrnoException> => {
     return new Promise((resolve) => {
-        Fs.mkdir(Path.dirname(pathFile), { recursive: true }, (error) => {
+        const pathFileResolve = checkPathResolve(pathFile);
+
+        Fs.mkdir(Path.dirname(pathFileResolve), { recursive: true }, (error) => {
             if (error) {
                 resolve(error);
             } else {
-                const writeStream = Fs.createWriteStream(pathFile);
+                const writeStream = Fs.createWriteStream(pathFileResolve);
 
                 writeStream.on("open", () => {
                     writeStream.write(buffer);
@@ -485,7 +487,7 @@ export const fileReadStream = (pathFile: string): Promise<Buffer | NodeJS.ErrnoE
     return new Promise((resolve) => {
         const chunkList: Buffer[] = [];
 
-        const readStream = Fs.createReadStream(pathFile);
+        const readStream = Fs.createReadStream(checkPathResolve(pathFile));
 
         readStream.on("data", (chunk: Buffer) => {
             chunkList.push(chunk);
@@ -503,7 +505,9 @@ export const fileReadStream = (pathFile: string): Promise<Buffer | NodeJS.ErrnoE
 
 export const fileOrFolderDelete = (path: string): Promise<boolean | NodeJS.ErrnoException> => {
     return new Promise((resolve) => {
-        Fs.stat(path, (error, stats) => {
+        const pathResolve = checkPathResolve(path);
+
+        Fs.stat(pathResolve, (error, stats) => {
             if (error) {
                 resolve(error);
 
@@ -511,7 +515,7 @@ export const fileOrFolderDelete = (path: string): Promise<boolean | NodeJS.Errno
             }
 
             if (stats.isDirectory()) {
-                Fs.rm(path, { recursive: true, force: true }, (error) => {
+                Fs.rm(pathResolve, { recursive: true, force: true }, (error) => {
                     if (error) {
                         resolve(error);
 
@@ -521,7 +525,7 @@ export const fileOrFolderDelete = (path: string): Promise<boolean | NodeJS.Errno
                     resolve(true);
                 });
             } else {
-                Fs.unlink(path, (error) => {
+                Fs.unlink(pathResolve, (error) => {
                     if (error) {
                         resolve(error);
 
@@ -537,7 +541,7 @@ export const fileOrFolderDelete = (path: string): Promise<boolean | NodeJS.Errno
 
 export const fileOrFolderMove = (pathCurrent: string, pathTarget: string): Promise<boolean | NodeJS.ErrnoException> => {
     return new Promise((resolve) => {
-        Fs.rename(pathCurrent, pathTarget, (error) => {
+        Fs.rename(checkPathResolve(pathCurrent), checkPathResolve(pathTarget), (error) => {
             if (error) {
                 resolve(error);
 
@@ -556,7 +560,7 @@ export const fileOrFolderRename = (
     fileNameNew?: string
 ): Promise<boolean | NodeJS.ErrnoException> => {
     return new Promise((resolve) => {
-        Fs.rename(pathOld, pathNew, (error) => {
+        Fs.rename(checkPathResolve(pathOld), checkPathResolve(pathNew), (error) => {
             if (error) {
                 resolve(error);
 
@@ -566,7 +570,7 @@ export const fileOrFolderRename = (
             if (fileNameOld === undefined || fileNameNew === undefined) {
                 resolve(true);
             } else {
-                Fs.rename(`${pathNew}${fileNameOld}`, `${pathNew}${fileNameNew}`, (error) => {
+                Fs.rename(checkPathResolve(`${pathNew}${fileNameOld}`), checkPathResolve(`${pathNew}${fileNameNew}`), (error) => {
                     if (error) {
                         resolve(error);
 
@@ -582,7 +586,7 @@ export const fileOrFolderRename = (
 
 export const fileOrFolderExists = (path: string): Promise<boolean> => {
     return new Promise((resolve) => {
-        Fs.access(path, Fs.constants.F_OK, (error) => {
+        Fs.access(checkPathResolve(path), Fs.constants.F_OK, (error) => {
             if (error) {
                 resolve(false);
 
@@ -612,6 +616,20 @@ export const ansiEscapeDelete = (text: string): string => {
     return text.replace(regex, "");
 };
 
+export const trailingSlashDelete = (value: string): string => {
+    let indexEnd = value.length;
+
+    for (let a = value.length - 1; a >= 0; a--) {
+        if (value[a] !== "/") {
+            break;
+        }
+
+        indexEnd = a;
+    }
+
+    return value.substring(0, indexEnd);
+};
+
 export const findPathFileRecursive = (path: string, extension: string): Promise<string[]> => {
     return new Promise(async (resolve) => {
         const resultList: string[] = [];
@@ -621,7 +639,7 @@ export const findPathFileRecursive = (path: string, extension: string): Promise<
         if (!isExists) {
             resolve(resultList);
         } else {
-            Fs.readdir(path, (errorReadDir, dataList) => {
+            Fs.readdir(checkPathResolve(path), (errorReadDir, dataList) => {
                 if (errorReadDir) {
                     resolve(resultList);
 
@@ -640,7 +658,7 @@ export const findPathFileRecursive = (path: string, extension: string): Promise<
                     const data = dataList[count++];
                     const pathData = `${path}${data}`;
 
-                    Fs.stat(pathData, (errorStat, statData) => {
+                    Fs.stat(checkPathResolve(pathData), (errorStat, statData) => {
                         if (!errorStat && statData.isDirectory()) {
                             findPathFileRecursive(`${pathData}/`, extension).then((dataSubList) => {
                                 for (let a = 0; a < dataSubList.length; a++) {
@@ -696,7 +714,7 @@ export const readFirstLevelRecursive = (path: string, extension: string, pathPre
         if (!isExists) {
             resolve(resultList);
         } else {
-            Fs.readdir(path, (errorReadDir, dataList) => {
+            Fs.readdir(checkPathResolve(path), (errorReadDir, dataList) => {
                 if (errorReadDir) {
                     resolve(resultList);
 
@@ -715,7 +733,7 @@ export const readFirstLevelRecursive = (path: string, extension: string, pathPre
                     const data = dataList[count++];
                     const pathData = `${path}${data}`;
 
-                    Fs.stat(pathData, (errorStat, statData) => {
+                    Fs.stat(checkPathResolve(pathData), (errorStat, statData) => {
                         if (!errorStat && statData.isDirectory()) {
                             if (!pathPrevious) {
                                 resultList.push(`${pathData}/`);
@@ -804,6 +822,19 @@ export const checkPathChild = (pathRoot: string, path: string): boolean => {
     const pathResolve = Path.resolve(pathRootResolve, path);
 
     return pathResolve.startsWith(`${pathRootResolve}/`);
+};
+
+export const checkPathResolve = (path: string): string => {
+    let result = "";
+
+    const pathRootResolve = Path.resolve(`${PATH_ROOT}${PATH_FILE}`);
+    const pathResolve = Path.resolve(path);
+
+    if (pathResolve.startsWith(`${pathRootResolve}/`)) {
+        result = path.endsWith("/") ? `${pathResolve}/` : pathResolve;
+    }
+
+    return result;
 };
 
 export const checkUriComponent = (value: string): boolean => {
