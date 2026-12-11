@@ -415,6 +415,12 @@ class Raster:
 
         pageObject["size"] = sizeDominant(pageObject["textList"]) if len(pageObject["textList"]) > 0 else 0
 
+    def load(self):
+        self.detection.load()
+        self.recognition.load()
+        self.vertical.load()
+        self.orientation.load()
+
     def execute(self, image, scale):
         angleUpright = self._uprightFind(image)
 

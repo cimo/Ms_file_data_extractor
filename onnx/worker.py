@@ -1,12 +1,13 @@
-import sys
 import os
+
+os.sched_setaffinity(0, range(max(1, os.cpu_count() // 2)))
+
+import sys
 import json
 import concurrent.futures
 import functools
 
 sys.dont_write_bytecode = True
-
-os.sched_setaffinity(0, range(max(1, os.cpu_count() // 2)))
 
 # Source
 import engine
@@ -21,6 +22,7 @@ def lineWrite(dataObject):
     fileOutput.flush()
 
 engineObject = engine.Engine()
+engineObject.load()
 
 executorThread = concurrent.futures.ThreadPoolExecutor(int(os.environ["MS_FDE_QUEUE"]))
 

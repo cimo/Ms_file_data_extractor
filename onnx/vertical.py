@@ -8,7 +8,7 @@ import unicodedata
 sys.dont_write_bytecode = True
 
 # Source
-from helper import onnxSessionBuild, imageInkBuild, boxFromPointList, wideCheck, wideMarkCheck, textJoin, categoryWordList, levelSpaceChar, levelSpaceWord, levelLineOverlap, levelLineDouble, levelScore
+from helper import onnxSessionBuild, onnxRunOptionBuild, imageInkBuild, boxFromPointList, wideCheck, wideMarkCheck, textJoin, categoryWordList, levelSpaceChar, levelSpaceWord, levelLineOverlap, levelLineDouble, levelScore
 
 class Vertical:
     def _textRead(self, modelObject, imageCrop):
@@ -16,7 +16,7 @@ class Vertical:
 
         tensor = cv2.cvtColor(imageResized, cv2.COLOR_BGR2RGB).astype(numpy.float32).transpose((2, 0, 1)) / 127.5 - 1.0
 
-        scoreList = modelObject["onnxSession"].run(None, {modelObject["name"]: tensor[numpy.newaxis]})[0][0]
+        scoreList = modelObject["onnxSession"].run(None, {modelObject["name"]: tensor[numpy.newaxis]}, self.runOption)[0][0]
 
         indexList = scoreList.argmax(axis=-1).tolist()
 
@@ -245,6 +245,16 @@ class Vertical:
 
         return resultList
 
+    def load(self):
+        for count in [30, 50, 100]:
+            onnxSession = onnxSessionBuild(f"{self.pathModel}/parseq-tiny_{count}.onnx")
+
+            inputNode = onnxSession.get_inputs()[0]
+
+            self.modelList.append({"onnxSession": onnxSession, "name": inputNode.name, "height": inputNode.shape[2], "width": inputNode.shape[3], "count": count})
+
+        self.runOption = onnxRunOptionBuild()
+
     def execute(self, coordinateItemList, image):
         resultList = []
 
@@ -274,7 +284,7 @@ class Vertical:
         return resultList
 
     def __init__(self):
-        pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model/ndl/PARSeq-tiny"
+        self.pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model/ndl/PARSeq-tiny"
 
         self.locale = "ja"
 
@@ -286,13 +296,7 @@ class Vertical:
         self.levelSideGap = 0.1
         self.levelSideMargin = 0.5
 
-        self.characterList = io.open(f"{pathModel}/dictionary.txt", encoding="utf-8", newline="").read().split("\n")
+        self.characterList = io.open(f"{self.pathModel}/dictionary.txt", encoding="utf-8", newline="").read().split("\n")
 
         self.modelList = []
-
-        for count in [30, 50, 100]:
-            onnxSession = onnxSessionBuild(f"{pathModel}/parseq-tiny_{count}.onnx")
-
-            inputNode = onnxSession.get_inputs()[0]
-
-            self.modelList.append({"onnxSession": onnxSession, "name": inputNode.name, "height": inputNode.shape[2], "width": inputNode.shape[3], "count": count})
+        self.runOption = None

@@ -8,7 +8,7 @@ import math
 sys.dont_write_bytecode = True
 
 # Source
-from helper import onnxSessionBuild
+from helper import onnxSessionBuild, onnxRunOptionBuild
 
 class Recognition:
     def _imageCrop(self, coordinateList, image):
@@ -100,6 +100,10 @@ class Recognition:
             "positionList": positionList
         }
 
+    def load(self):
+        self.onnxSessionRecognition = onnxSessionBuild(self.pathModelRecognition)
+        self.runOption = onnxRunOptionBuild()
+
     def execute(self, coordinateItemList, image):
         imageCropList = []
 
@@ -152,7 +156,7 @@ class Recognition:
 
                     tensorBatch[c, :, :, 0:tensor.shape[2]] = tensor
 
-                tensorOutputList = self.onnxSessionRecognition.run(None, {"x": tensorBatch})
+                tensorOutputList = self.onnxSessionRecognition.run(None, {"x": tensorBatch}, self.runOption)
 
                 for c in range(len(imageResizedList[b:b + count])):
                     resultList[groupList[b + c]] = self._textDecode(tensorOutputList[0][c], widthMax / float(tensorOutputList[0][c].shape[0]) / widthResizedList[b + c])
@@ -184,4 +188,5 @@ class Recognition:
 
         self.characterList.append(" ")
 
-        self.onnxSessionRecognition = onnxSessionBuild(self.pathModelRecognition)
+        self.onnxSessionRecognition = None
+        self.runOption = None

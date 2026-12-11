@@ -81,17 +81,13 @@ def onnxSessionBuild(pathModel):
 
     return inference
 
-def onnxMemoryRelease(onnxSession):
-    if memoryLimitObject["gpu"] == 0:
-        return
+def onnxRunOptionBuild():
+    result = onnxruntime.RunOptions()
 
-    runOption = onnxruntime.RunOptions()
+    if memoryLimitObject["gpu"] != 0:
+        result.add_run_config_entry("memory.enable_memory_arena_shrinkage", "gpu:0")
 
-    runOption.add_run_config_entry("memory.enable_memory_arena_shrinkage", "gpu:0")
-
-    inputNode = onnxSession.get_inputs()[0]
-
-    onnxSession.run(None, {inputNode.name: numpy.zeros([size if isinstance(size, int) else 1 for size in inputNode.shape], dtype=numpy.float32)}, runOption)
+    return result
 
 # Custom
 def tokenScore(valueList, index):
@@ -109,7 +105,7 @@ def tensorNormalize(image, meanList, standardList):
 def imageInkBuild(image):
     return cv2.threshold(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), 0, 1, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
 
-def detrDetect(imageRgb, imageSize, interpolation, onnxSession):
+def detrDetect(imageRgb, imageSize, interpolation, onnxSession, runOption):
     imageHeight, imageWidth = imageRgb.shape[0:2]
 
     imageResized = cv2.resize(imageRgb, (imageSize, imageSize), interpolation=interpolation).astype(numpy.float32) / 255.0
@@ -120,7 +116,7 @@ def detrDetect(imageRgb, imageSize, interpolation, onnxSession):
         "scale_factor": numpy.array([[imageSize / float(imageHeight), imageSize / float(imageWidth)]], dtype=numpy.float32)
     }
 
-    tensorOutputList = onnxSession.run(None, tensorFeedObject)
+    tensorOutputList = onnxSession.run(None, tensorFeedObject, runOption)
 
     boxCount = int(tensorOutputList[1][0])
 

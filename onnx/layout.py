@@ -6,7 +6,7 @@ import numpy
 sys.dont_write_bytecode = True
 
 # Source
-from helper import onnxSessionBuild, detrDetect, boxCenterInsideCheck, boxIntersection, labelTable, labelForm, labelFormula, labelFormulaInline, labelText
+from helper import onnxSessionBuild, onnxRunOptionBuild, detrDetect, boxCenterInsideCheck, boxIntersection, labelTable, labelForm, labelFormula, labelFormulaInline, labelText
 
 class Layout:
     def _zoneList(self, image, scale):
@@ -14,7 +14,7 @@ class Layout:
 
         tensor = numpy.expand_dims((cv2.resize(cv2.cvtColor(image, cv2.COLOR_BGR2RGB), (self.imageSize, self.imageSize), interpolation=cv2.INTER_LINEAR).astype(numpy.float32) / 255.0).transpose((2, 0, 1)), axis=0)
 
-        tensorOutputList = self.onnxSession.run(None, {"pixel_values": tensor})
+        tensorOutputList = self.onnxSession.run(None, {"pixel_values": tensor}, self.runOption)
 
         scoreList = 1.0 / (1.0 + numpy.exp(-tensorOutputList[0][0].astype(numpy.float64)))
 
@@ -34,7 +34,7 @@ class Layout:
     def _otherList(self, image, scale):
         resultList = []
 
-        detectionList = detrDetect(cv2.cvtColor(image, cv2.COLOR_BGR2RGB), self.imageSizeTable, cv2.INTER_CUBIC, self.onnxSessionTable)
+        detectionList = detrDetect(cv2.cvtColor(image, cv2.COLOR_BGR2RGB), self.imageSizeTable, cv2.INTER_CUBIC, self.onnxSessionTable, self.runOption)
 
         for a in range(len(detectionList)):
             if detectionList[a]["classId"] not in self.labelOtherObject or detectionList[a]["score"] < self.scoreThreshold:
@@ -77,6 +77,11 @@ class Layout:
 
         zoneList += inlineList
 
+    def load(self):
+        self.onnxSession = onnxSessionBuild(f"{self.pathModel}/docling/Docling-Layout-Heron/docling-layout-heron.onnx")
+        self.onnxSessionTable = onnxSessionBuild(f"{self.pathModel}/paddle/PP-DocLayout_plus-L/pp-docLayout_plus-l.onnx")
+        self.runOption = onnxRunOptionBuild()
+
     def execute(self, image, scale):
         zoneList = self._zoneList(image, scale)
 
@@ -104,7 +109,7 @@ class Layout:
         return zoneList
 
     def __init__(self):
-        pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model"
+        self.pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model"
 
         self.imageSize = 640
         self.imageSizeTable = 800
@@ -116,5 +121,6 @@ class Layout:
 
         self.labelList = ["caption", "footnote", "formula", "list_item", "footer", "header", "image", "paragraph_title", "table", "text", "doc_title", "document_index", "code", "checkbox_selected", "checkbox_unselected", "form", ""]
 
-        self.onnxSession = onnxSessionBuild(f"{pathModel}/docling/Docling-Layout-Heron/docling-layout-heron.onnx")
-        self.onnxSessionTable = onnxSessionBuild(f"{pathModel}/paddle/PP-DocLayout_plus-L/pp-docLayout_plus-l.onnx")
+        self.onnxSession = None
+        self.onnxSessionTable = None
+        self.runOption = None

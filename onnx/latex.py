@@ -9,7 +9,7 @@ from tokenizers import Tokenizer
 sys.dont_write_bytecode = True
 
 # Source
-from helper import onnxSessionBuild, tensorNormalize, imageInkBuild, characterNormalize, xmlNodeTag, xmlAttributeValue, blockMathList, valueFalseList
+from helper import onnxSessionBuild, onnxRunOptionBuild, tensorNormalize, imageInkBuild, characterNormalize, xmlNodeTag, xmlAttributeValue, blockMathList, valueFalseList
 
 class Latex:
     def _commandWrite(self, name, argumentList):
@@ -373,7 +373,7 @@ class Latex:
         if imageCrop.shape[0] == 0 or imageCrop.shape[1] == 0:
             return ""
 
-        idList = self._tokenDecode(self.onnxSessionEncoder.run(None, {"image": self._tensorBuild(imageCrop)})[0])
+        idList = self._tokenDecode(self.onnxSessionEncoder.run(None, {"image": self._tensorBuild(imageCrop)}, self.runOption)[0])
 
         if len(idList) < 2 or idList[len(idList) - 1] != self.idEnd:
             return ""
@@ -409,6 +409,11 @@ class Latex:
 
         return text
 
+    def load(self):
+        self.onnxSessionEncoder = onnxSessionBuild(f"{self.pathModel}/pp-formulaNet_plus-l_encoder.onnx")
+        self.onnxSessionDecoder = onnxSessionBuild(f"{self.pathModel}/pp-formulaNet_plus-l_decoder.onnx")
+        self.runOption = onnxRunOptionBuild()
+
     def execute(self, rootNode):
         parentObject = {childNode: parentNode for parentNode in rootNode.iter() for childNode in parentNode}
 
@@ -429,7 +434,7 @@ class Latex:
             self._nodeWrite(nodeList[a], f"{' ' if isJoin else ''}{self._formulaText(nodeList[a], self.mark)}")
 
     def __init__(self):
-        pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model/paddle/PP-FormulaNet_plus-L"
+        self.pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model/paddle/PP-FormulaNet_plus-L"
 
         self.mark = "$"
 
@@ -448,12 +453,13 @@ class Latex:
         self.patternWord = r"[^\W_]{2}"
         self.patternMark = r"(?<!\\)\$"
 
-        self.tokenizer = Tokenizer.from_file(f"{pathModel}/tokenizer.json")
+        self.tokenizer = Tokenizer.from_file(f"{self.pathModel}/tokenizer.json")
 
         self.idEnd = self.tokenizer.token_to_id("</s>")
 
-        self.onnxSessionEncoder = onnxSessionBuild(f"{pathModel}/pp-formulaNet_plus-l_encoder.onnx")
-        self.onnxSessionDecoder = onnxSessionBuild(f"{pathModel}/pp-formulaNet_plus-l_decoder.onnx")
+        self.onnxSessionEncoder = None
+        self.onnxSessionDecoder = None
+        self.runOption = None
 
         self.patternSymbol = r'\\UnicodeMathSymbol\{"([0-9A-F]+)\}\{\\(\w+)\s*\}\{\\(\w+)\}'
 

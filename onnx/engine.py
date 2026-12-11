@@ -33,7 +33,7 @@ import package
 import docx
 import xlsx
 import pptx
-from helper import onnxMemoryRelease, textJoin, sizeDominant, wordKey, wideCheck, wideTextCheck, imageInkBuild, boxCenterInsideCheck, boxIntersection, boxExpand, labelGraphicList, levelLineOverlap, levelSpaceWord, levelSpaceGap, levelScore, labelTable, labelForm, labelFormula, labelFormulaInline, labelFootnote, labelTitleObject, labelHeader, characterHyphenMark, labelOptionList
+from helper import textJoin, sizeDominant, wordKey, wideCheck, wideTextCheck, imageInkBuild, boxCenterInsideCheck, boxIntersection, boxExpand, labelGraphicList, levelLineOverlap, levelSpaceWord, levelSpaceGap, levelScore, labelTable, labelForm, labelFormula, labelFormulaInline, labelFootnote, labelTitleObject, labelHeader, characterHyphenMark, labelOptionList
 
 class Engine:
     def _extensionCategory(self, extension):
@@ -619,6 +619,15 @@ class Engine:
 
         return resultObject
 
+    def load(self):
+        self.raster.load()
+        self.layout.load()
+        self.cell.load()
+        self.table.load()
+        self.structure.load()
+        self.hyphen.load()
+        self.latex.load()
+
     def execute(self, pathInput, pathOutput, job, password):
         timeStart = time.perf_counter()
 
@@ -718,8 +727,6 @@ class Engine:
                 itemList += self._regionWrite(regionList[b], a + 1, self._groupFind(boxPageList[a], regionList[b]))
 
         itemList = self.outline.execute(self._hyphenResolve([itemObject for itemObject in self.paragraph.execute(self._groupResolve(itemList)) if itemObject["label"] != labelHeader]))
-
-        onnxMemoryRelease(self.raster.orientation.onnxSession)
 
         return self._resultWrite(pathOutput, itemList, pathInput, timeStart)
 

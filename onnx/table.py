@@ -6,7 +6,7 @@ import numpy
 sys.dont_write_bytecode = True
 
 # Source
-from helper import onnxSessionBuild, lineBuild, blockText, gridPositionList, gridRowList, textJoin, boxIntersection, boxCenterInsideCheck, boxExpand, levelSpaceWord, levelSpaceGap
+from helper import onnxSessionBuild, onnxRunOptionBuild, lineBuild, blockText, gridPositionList, gridRowList, textJoin, boxIntersection, boxCenterInsideCheck, boxExpand, levelSpaceWord, levelSpaceGap
 
 class Table:
     def _imageCrop(self, image, scale, bboxList):
@@ -83,7 +83,7 @@ class Table:
 
             hiddenBatch[0:count] = numpy.stack(hiddenList[a:a + self.countBatch])
 
-            coordinateList += list(self.onnxSessionBox.run(None, {"box": box, "hidden": hiddenBatch})[1][0:count])
+            coordinateList += list(self.onnxSessionBox.run(None, {"box": box, "hidden": hiddenBatch}, self.runOption)[1][0:count])
 
         resultList = []
 
@@ -444,8 +444,14 @@ class Table:
 
         return gridRowList(cellList, countRow, countColumn)
 
+    def load(self):
+        self.onnxSessionEncoder = onnxSessionBuild(f"{self.pathModel}/tableFormer_encoder.onnx")
+        self.onnxSessionDecoder = onnxSessionBuild(f"{self.pathModel}/tableFormer_decoder.onnx")
+        self.onnxSessionBox = onnxSessionBuild(f"{self.pathModel}/tableFormer_box.onnx")
+        self.runOption = onnxRunOptionBuild()
+
     def execute(self, image, scale, bboxList, boxCellList, itemList, structureObject, ruleList):
-        memory, box = self.onnxSessionEncoder.run(None, {"image": self._imageCrop(image, scale, bboxList)})
+        memory, box = self.onnxSessionEncoder.run(None, {"image": self._imageCrop(image, scale, bboxList)}, self.runOption)
 
         decodeObject = self._tagDecode(memory)
 
@@ -471,7 +477,7 @@ class Table:
         return self._rowList(cellList, tableObject["countRow"], tableObject["countColumn"])
 
     def __init__(self):
-        pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model/docling/TableFormer"
+        self.pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model/docling/TableFormer"
 
         self.imageSizePage = 1024
         self.imageSizeTable = 448
@@ -488,6 +494,7 @@ class Table:
         self.tagCellList = [self.tagObject["ecel"], self.tagObject["fcel"], self.tagObject["ched"], self.tagObject["rhed"], self.tagObject["srow"]]
         self.tagSkipList = [self.tagObject["nl"], self.tagObject["ucel"], self.tagObject["xcel"]]
 
-        self.onnxSessionEncoder = onnxSessionBuild(f"{pathModel}/tableFormer_encoder.onnx")
-        self.onnxSessionDecoder = onnxSessionBuild(f"{pathModel}/tableFormer_decoder.onnx")
-        self.onnxSessionBox = onnxSessionBuild(f"{pathModel}/tableFormer_box.onnx")
+        self.onnxSessionEncoder = None
+        self.onnxSessionDecoder = None
+        self.onnxSessionBox = None
+        self.runOption = None

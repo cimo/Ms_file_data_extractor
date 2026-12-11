@@ -55,6 +55,9 @@ class Hyphen:
     def _tokenPlain(self, token):
         return token.replace(characterHyphenMark, "")
 
+    def load(self):
+        self.onnxSession = onnxSessionBuild(f"{self.pathModel}/model_mask.onnx")
+
     def execute(self, text, wordList):
         tokenList = text.split(" ")
 
@@ -79,15 +82,15 @@ class Hyphen:
         return " ".join(tokenList)
 
     def __init__(self):
-        pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model/jhu-clsp/mmBERT-small"
+        self.pathModel = f"{os.path.dirname(os.path.abspath(__file__))}/model/jhu-clsp/mmBERT-small"
 
         self.countBefore = 12
         self.countAfter = 8
         self.countToken = 64
 
-        self.tokenizer = Tokenizer.from_file(f"{pathModel}/tokenizer.json")
+        self.tokenizer = Tokenizer.from_file(f"{self.pathModel}/tokenizer.json")
 
         self.idMask = self.tokenizer.token_to_id("<mask>")
         self.idPad = self.tokenizer.token_to_id("<pad>")
 
-        self.onnxSession = onnxSessionBuild(f"{pathModel}/model_mask.onnx")
+        self.onnxSession = None

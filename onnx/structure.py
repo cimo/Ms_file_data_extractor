@@ -6,7 +6,7 @@ import numpy
 sys.dont_write_bytecode = True
 
 # Source
-from helper import onnxSessionBuild
+from helper import onnxSessionBuild, onnxRunOptionBuild
 
 class Structure:
     def _tensorBuild(self, imageRgb):
@@ -40,13 +40,17 @@ class Structure:
 
         return [(boxSortedList[a - 1][indexEnd] + boxSortedList[a][indexStart]) / 2 for a in range(1, len(boxSortedList))]
 
+    def load(self):
+        self.onnxSession = onnxSessionBuild(f"{os.path.dirname(os.path.abspath(__file__))}/model/microsoft/table-transformer-structure-recognition-v1.1-all/model.onnx")
+        self.runOption = onnxRunOptionBuild()
+
     def execute(self, image, scale, bboxList):
         left = max(0, int(round(bboxList[0] * scale)))
         top = max(0, int(round(bboxList[1] * scale)))
 
         imageRgb = cv2.cvtColor(image[top:int(round(bboxList[3] * scale)), left:int(round(bboxList[2] * scale))], cv2.COLOR_BGR2RGB)
 
-        logit, box = self.onnxSession.run(None, {"pixel_values": self._tensorBuild(imageRgb)})
+        logit, box = self.onnxSession.run(None, {"pixel_values": self._tensorBuild(imageRgb)}, self.runOption)
 
         return {
             "boundaryColumnList": self._boundaryList(self._boxList(logit[0], box[0], self.classColumn, left, top, imageRgb.shape[1], imageRgb.shape[0], scale), 0, 2),
@@ -64,4 +68,5 @@ class Structure:
         self.normalizeMeanList = numpy.array([0.485, 0.456, 0.406], dtype=numpy.float32)
         self.normalizeStandardList = numpy.array([0.229, 0.224, 0.225], dtype=numpy.float32)
 
-        self.onnxSession = onnxSessionBuild(f"{os.path.dirname(os.path.abspath(__file__))}/model/microsoft/table-transformer-structure-recognition-v1.1-all/model.onnx")
+        self.onnxSession = None
+        self.runOption = None

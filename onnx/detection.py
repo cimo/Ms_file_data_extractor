@@ -7,7 +7,7 @@ import pyclipper
 sys.dont_write_bytecode = True
 
 # Source
-from helper import onnxSessionBuild, tensorNormalize
+from helper import onnxSessionBuild, onnxRunOptionBuild, tensorNormalize
 
 class Detection:
     def _startList(self, size):
@@ -32,7 +32,7 @@ class Detection:
                 imageTile = numpy.full((self.sizeTile, self.sizeTile, 3), self.colorPad, dtype=numpy.uint8)
                 imageTile[0:imagePart.shape[0], 0:imagePart.shape[1]] = imagePart
 
-                probability = self.onnxSessionDetection.run(None, {"x": tensorNormalize(imageTile, self.meanList, self.standardList)})[0][0][0]
+                probability = self.onnxSessionDetection.run(None, {"x": tensorNormalize(imageTile, self.meanList, self.standardList)}, self.runOption)[0][0][0]
 
                 top = margin if a > 0 else 0
                 left = margin if b > 0 else 0
@@ -103,6 +103,10 @@ class Detection:
     def _boxSort(self, itemList):
         return sorted(itemList, key=lambda item: (item["coordinate"][0][1], item["coordinate"][0][0]))
 
+    def load(self):
+        self.onnxSessionDetection = onnxSessionBuild(f"{os.path.dirname(os.path.abspath(__file__))}/model/paddle/PP-OCRv6_medium_det/pp-ocrV6_medium_det.onnx")
+        self.runOption = onnxRunOptionBuild()
+
     def execute(self, image):
         resultList = []
 
@@ -158,4 +162,5 @@ class Detection:
         self.meanList = numpy.array([0.485, 0.456, 0.406], dtype=numpy.float32)
         self.standardList = numpy.array([0.229, 0.224, 0.225], dtype=numpy.float32)
 
-        self.onnxSessionDetection = onnxSessionBuild(f"{os.path.dirname(os.path.abspath(__file__))}/model/paddle/PP-OCRv6_medium_det/pp-ocrV6_medium_det.onnx")
+        self.onnxSessionDetection = None
+        self.runOption = None
